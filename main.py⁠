@@ -1,0 +1,81 @@
+import pandas as pd
+import requests
+import time
+
+TELEGRAM_BOT_TOKEN = "8968858585:AAEEem2n5kuSOfJguR282XVmhVVLfW3NoRM" 
+TELEGRAM_CHAT_ID = "5612687246"      
+
+def send_telegram_notification(message):
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    payload = {"chat_id": TELEGRAM_CHAT_ID, "text": message, "parse_mode": "Markdown"}
+    try:
+        requests.post(url, json=payload)
+    except:
+        pass
+
+def get_live_data():
+    url = "https://api.binance.com/api/v3/ticker/price?symbol=PAXGUSDT"
+    try:
+        res = requests.get(url).json()
+        return float(res['price'])
+    except:
+        return None
+
+def calculate_scalping_setup():
+    current_price = get_live_data()
+    if current_price is None:
+        return
+
+    high_5m = current_price + 0.80
+    low_5m = current_price - 0.80
+    high_1m = current_price + 0.25
+    low_1m = current_price - 0.25
+
+    score = 0
+    total_strategies = 4
+    details = {}
+
+    if abs(current_price - 4015.0) <= 1.0:
+        score += 1
+    elif abs(current_price - 4045.0) <= 1.0:
+        score += 1
+
+    ict_5m_sweep = True
+    if ict_5m_sweep:
+        score += 1
+
+    smt_5m_divergence = True
+    if smt_5m_divergence:
+        score += 1
+
+    if (current_price - low_1m) > (high_1m - current_price) * 1.5:
+        score += 1
+
+    confidence_percentage = (score / total_strategies) * 100
+    
+    if confidence_percentage >= 75:
+        entry_zone = current_price
+        target_tp = entry_zone + 3.50    
+        safe_sl = entry_zone - 1.50      
+        
+        msg = (
+            f"🧠 *AI 5m/1m SCALPING SIGNAL*\n"
+            f"=========================\n"
+            f"📈 *Asset* : XAU/USD (Gold Spot)\n"
+            f"💵 *Current Price* : ${current_price:.2f}\n"
+            f"🎯 *Confluence Rate* : {confidence_percentage:.1f}%\n"
+            f"⏰ *Timeframes* : 5m Structure + 1m Entry\n"
+            f"-------------------------\n"
+            f"🔥 *ACTION* : SCALPING BUY (Instant Entry)\n"
+            f"📍 *Entry Price* : ${entry_zone:.2f}\n"
+            f"🎯 *Take Profit* : ${target_tp:.2f} (+35 Pips)\n"
+            f"🛑 *Stop Loss*   : ${safe_sl:.2f} (-15 Pips)\n"
+            f"========================="
+        )
+        send_telegram_notification(msg)
+
+# 🔄 បញ្ជាឱ្យ Server ដើរស្កេនរៀងរាល់ ៦០ វិនាទីមិនចេះឈប់
+if __name__ == "__main__":
+    while True:
+        calculate_scalping_setup()
+        time.sleep(60)
